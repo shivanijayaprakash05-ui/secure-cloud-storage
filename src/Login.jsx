@@ -45,6 +45,30 @@ function Login({ onLogin }) {
 
     setLoading(false)
   }
+    async function handleForgotPassword() {
+    if (!email.trim()) {
+      setMessage('Please enter your email address first.')
+      return
+    }
+
+    setLoading(true)
+    setMessage('')
+
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      {
+        redirectTo: window.location.origin
+      }
+    )
+
+    if (error) {
+      setMessage(error.message)
+    } else {
+      setMessage('Password recovery email sent! Please check your inbox.')
+    }
+
+    setLoading(false)
+  }
 
   return (
     <div className="login-container">
@@ -60,6 +84,15 @@ function Login({ onLogin }) {
         </p>
 
         <form onSubmit={handleSubmit}>
+                  {!isSignup && (
+          <button
+            type="button"
+            onClick={handleForgotPassword}
+            disabled={loading}
+          >
+            Forgot Password?
+          </button>
+        )}
           <input
             type="email"
             placeholder="Enter your email"
