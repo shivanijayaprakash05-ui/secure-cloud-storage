@@ -8,6 +8,8 @@ function App() {
   const [files, setFiles] = useState([])
   const [loadingFiles, setLoadingFiles] = useState(true)
   const [session, setSession] = useState(null)
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
   const [checkingSession, setCheckingSession] = useState(true)
   const [sharedFiles, setSharedFiles] = useState([])
   const [starredFiles, setStarredFiles] = useState([])
@@ -21,11 +23,15 @@ useEffect(() => {
   getSession()
 
   const { data: authListener } = supabase.auth.onAuthStateChange(
-    (_event, newSession) => {
-      setSession(newSession)
-      setCheckingSession(false)
-    }
+   (event, newSession) => {
+     if (event === 'PASSWORD_RECOVERY') {
+      setIsRecoveringPassword(true)
+     }
+     setSession(newSession)
+     setCheckingSession(false)
+   }
   )
+
 
   return () => {
     authListener.subscription.unsubscribe()
@@ -330,6 +336,26 @@ async function handleStar(file) {
 }
 
   // Search files
+  async function handlePasswordUpdate() {
+  if (newPassword.length < 6) {
+    alert('Password must contain at least 6 characters.')
+    return
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword
+  })
+
+  if (error) {
+    alert('Password update failed: ' + error.message)
+    return
+  }
+
+  alert('Password updated successfully!')
+
+  setNewPassword('')
+  setIsRecoveringPassword(false)
+}
   const [search, setSearch] = useState('')
   const [activeMenu, setActiveMenu] = useState('Dashboard')
 
@@ -337,8 +363,30 @@ async function handleStar(file) {
     file.name.toLowerCase().includes(search.toLowerCase())
   )
 
-  if (checkingSession) {
+ if (checkingSession) {
   return <div>Checking login...</div>
+}
+
+if (isRecoveringPassword) {
+  return (
+    <div className="login-container">
+      <div className="login-box">
+        <h2>Reset Your Password</h2>
+        <p>Enter your new password below.</p>
+
+        <input
+          type="password"
+          placeholder="Enter new password"
+          value={newPassword}
+          onChange={(event) => setNewPassword(event.target.value)}
+        />
+
+        <button onClick={handlePasswordUpdate}>
+          Update Password
+        </button>
+      </div>
+    </div>
+  )
 }
 
 if (!session) {
